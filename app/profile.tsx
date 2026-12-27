@@ -3,7 +3,9 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { baseApi } from "../src/redux/api/baseApi";
-import { logout } from "../src/redux/features/auth/authSlice";
+import { logout, updateAuthUser } from "../src/redux/features/auth/authSlice";
+import { useGetFarmCropsQuery, useGetFarmsQuery } from "../src/redux/features/farms/farmsApi";
+import { useGetNotificationsQuery } from "../src/redux/features/notifications/notificationsApi";
 import { useCreateReviewMutation } from "../src/redux/features/reviews/reviewsApi";
 import {
   getDefaultApiBaseUrl,
@@ -11,7 +13,7 @@ import {
   resolveEffectiveApiBaseUrl,
   setApiBaseUrl,
 } from "../src/redux/features/settings/settingsSlice";
-import { useGetFavoritesQuery } from "../src/redux/features/users/usersApi";
+import { useGetFavoritesQuery, useToggleFavoriteMutation } from "../src/redux/features/users/usersApi";
 import { useAppDispatch, useAppSelector } from "../src/redux/hook";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../src/theme/tokens";
 import { toBnNumber } from "../src/utils/formatters";
@@ -26,10 +28,18 @@ export default function ProfileScreen() {
   const [rating, setRating] = useState(5);
   const [commentBn, setCommentBn] = useState("");
 
+  const loc = useAppSelector((s) => s.location);
   const favQ = useGetFavoritesQuery(undefined, { skip: !auth.token });
+  const farmsQ = useGetFarmsQuery(undefined, { skip: !auth.token });
+  const farmCropsQ = useGetFarmCropsQuery(undefined, { skip: !auth.token });
+  const notifQ = useGetNotificationsQuery(auth.user?.upazilaId || loc.upazilaId, { skip: !auth.token });
+  const [toggleFav] = useToggleFavoriteMutation();
   const [createReview, { isLoading: savingReview }] = useCreateReviewMutation();
 
   const favorites = favQ.data?.data || [];
+  const myFarms = farmsQ.data?.data || [];
+  const myCrops = farmCropsQ.data?.data || [];
+  const unreadNotifs = notifQ.data?.data?.unreadCount || 0;
 
   const handleSaveServer = () => {
     dispatch(setApiBaseUrl(serverInput));
@@ -77,7 +87,10 @@ export default function ProfileScreen() {
               </View>
             </View>
             <Pressable
-              onPress={() => dispatch(logout())}
+              onPress={() => {
+                dispatch(logout());
+                dispatch(baseApi.util.resetApiState());
+              }}
               style={[styles.btn, { backgroundColor: COLORS.dangerSoft, marginTop: 12 }]}
             >
               <Text style={[styles.btnText, { color: COLORS.danger }]}>লগআউট করুন</Text>
@@ -96,26 +109,61 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      {/* Favorites */}
+      {/* Favorites & Farms Summary */}
       {auth.user ? (
-        <View style={[styles.card, SHADOWS.card]}>
-          <Text style={styles.cardTitle}>পছন্দের ফসল ({toBnNumber(favorites.length)})</Text>
-          {favorites.length === 0 ? (
-            <Text style={styles.meta}>এখনো কোনো ফসল পছন্দ তালিকাভুক্ত করেননি।</Text>
-          ) : (
-            <View style={styles.favRow}>
-              {favorites.map((c: any) => (
-                <Pressable
-                  key={c.slug}
-                  onPress={() => router.push(`/crop/${c.slug}`)}
-                  style={styles.favChip}
-                >
-                  <Text style={styles.favChipText}>❤️ {c.nameBn}</Text>
-                </Pressable>
-              ))}
+        <>
+          <View style={[styles.card, SHADOWS.card]}>
+            <Text style={styles.cardTitle}>
+              আমার খামার ({toBnNumber(myFarms.length)}) ও চলমান ফসল ({toBnNumber(myCrops.length)})
+            </Text>
+            <Text style={styles.meta}>
+              অপঠিত সতর্কতা ও নোটিফিকেশন: {toBnNumber(unreadNotifs)}টি
+            </Text>
+            <View style={styles.rowGap}>
+              <Pressable onPress={() => router.push("/(tabs)/farms")} style={[styles.btn, { flex: 1 }]}>
+                <Text style={styles.btnText}>খামার ও চাষ শুরু করুন</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push("/notifications")}
+                style={[styles.btn, { backgroundColor: COLORS.accent }]}
+              >
+                <Text style={styles.btnText}>নোটিফিকেশন</Text>
+              </Pressable>
             </View>
-          )}
-        </View>
+          </View>
+
+          <View style={[styles.card, SHADOWS.card]}>
+            <Text style={styles.cardTitle}>পছন্দের ফসল ({toBnNumber(favorites.length)})</Text>
+            {favorites.length === 0 ? (
+              <Text style={styles.meta}>এখনো কোনো ফসল পছন্দ তালিকাভুক্ত করেননি।</Text>
+            ) : (
+              <View style={styles.favRow}>
+                {favorites.map((c: any) => (
+                  <View key={c.slug} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                    <Pressable
+                      onPress={() => router.push(`/crop/${c.slug}`)}
+                      style={styles.favChip}
+                    >
+                      <Text style={styles.favChipText}>❤️ {c.nameBn}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={async () => {
+                        try {
+                          const res = await toggleFav(c.slug).unwrap();
+                          if (res?.user) dispatch(updateAuthUser(res.user));
+                        } catch {}
+                      }}
+                      accessibilityLabel={`${c.nameBn} সরান`}
+                      style={{ padding: 4 }}
+                    >
+                      <Ionicons name="close-circle" size={18} color={COLORS.danger} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        </>
       ) : null}
 
       {/* Review Card */}

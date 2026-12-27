@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { baseApi } from "../src/redux/api/baseApi";
 import { useLoginMutation, useRegisterMutation } from "../src/redux/features/auth/authApi";
 import { setCredentials } from "../src/redux/features/auth/authSlice";
 import { useAppDispatch, useAppSelector } from "../src/redux/hook";
@@ -24,6 +25,7 @@ export default function AuthScreen() {
     try {
       if (mode === "login") {
         const res = await login({ identifier: identifier.trim(), password }).unwrap();
+        dispatch(baseApi.util.resetApiState());
         dispatch(setCredentials({ user: res.user, token: res.token }));
         router.replace("/(tabs)");
       } else {
@@ -37,6 +39,7 @@ export default function AuthScreen() {
           password,
           upazilaId: loc.upazilaId,
         }).unwrap();
+        dispatch(baseApi.util.resetApiState());
         dispatch(setCredentials({ user: res.user, token: res.token }));
         router.replace("/(tabs)");
       }

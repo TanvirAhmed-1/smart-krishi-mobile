@@ -8,7 +8,7 @@ export const usersApi = baseApi.injectEndpoints({
     }),
     updateProfile: builder.mutation<any, any>({
       query: (body) => ({ url: "/users/profile", method: "PATCH", body }),
-      invalidatesTags: ["Profile"],
+      invalidatesTags: ["Profile", "Notifications"],
     }),
     getFavorites: builder.query<any, void>({
       query: () => "/users/favorites",
@@ -16,7 +16,7 @@ export const usersApi = baseApi.injectEndpoints({
     }),
     toggleFavorite: builder.mutation<any, string>({
       query: (cropSlug) => ({ url: `/users/favorites/${cropSlug}`, method: "POST" }),
-      invalidatesTags: ["Profile"],
+      invalidatesTags: ["Profile", "Notifications"],
     }),
   }),
 });

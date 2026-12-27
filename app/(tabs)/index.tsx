@@ -18,18 +18,21 @@ import { LocationModal } from "../../src/components/LocationModal";
 import { ProvenanceBadge } from "../../src/components/ProvenanceBadge";
 import { SectionHeader } from "../../src/components/SectionHeader";
 import { useGetCropCategoriesQuery, useGetCropsQuery } from "../../src/redux/features/crops/cropsApi";
+import { useGetFarmCropsQuery, useGetFarmsQuery } from "../../src/redux/features/farms/farmsApi";
 import { useGetCropRecommendationsQuery } from "../../src/redux/features/recommendations/recommendationsApi";
 import { useGetReviewsQuery } from "../../src/redux/features/reviews/reviewsApi";
 import { useGetNotificationsQuery } from "../../src/redux/features/notifications/notificationsApi";
 import { useGetSoilProfileQuery } from "../../src/redux/features/soil/soilApi";
 import { useToggleFavoriteMutation } from "../../src/redux/features/users/usersApi";
+import { updateAuthUser } from "../../src/redux/features/auth/authSlice";
 import { useGetWeatherQuery } from "../../src/redux/features/weather/weatherApi";
-import { useAppSelector } from "../../src/redux/hook";
+import { useAppDispatch, useAppSelector } from "../../src/redux/hook";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../../src/theme/tokens";
 import { formatBdt, SEASON_LABELS_BN, toBnNumber, weatherCodeLabelBn } from "../../src/utils/formatters";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const loc = useAppSelector((s) => s.location);
   const authUser = useAppSelector((s) => s.auth.user);
   const [locModalOpen, setLocModalOpen] = useState(false);
@@ -48,8 +51,13 @@ export default function HomeScreen() {
   });
   const reviewsQ = useGetReviewsQuery();
   const notifQ = useGetNotificationsQuery(loc.upazilaId);
+  const farmsQ = useGetFarmsQuery(undefined, { skip: !authUser });
+  const farmCropsQ = useGetFarmCropsQuery(undefined, { skip: !authUser });
   const [toggleFav] = useToggleFavoriteMutation();
   const unreadAlerts = notifQ.data?.data?.unreadCount || 0;
+  const topAlert = notifQ.data?.data?.notifications?.[0];
+  const myFarmsCount = farmsQ.data?.data?.length || 0;
+  const myActiveCropsCount = farmCropsQ.data?.data?.length || 0;
 
   const reviews = reviewsQ.data?.data || [];
   useEffect(() => {
@@ -305,6 +313,36 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
+          {/* Logged-in Farmer Personalized Dashboard Summary */}
+          {authUser ? (
+            <View style={[styles.soilCard, SHADOWS.card, { borderColor: COLORS.primaryLight, backgroundColor: COLORS.primaryTint }]}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.primaryDark }}>
+                  আমার কৃষি ড্যাশবোর্ড
+                </Text>
+                <Pressable onPress={() => router.push("/profile")}>
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: COLORS.primary }}>প্রোফাইল →</Text>
+                </Pressable>
+              </View>
+              <Text style={{ fontSize: 12.5, color: COLORS.text, marginTop: 4 }}>
+                খামার: {toBnNumber(myFarmsCount)}টি • চলমান ফসল: {toBnNumber(myActiveCropsCount)}টি • প্রিয় ফসল: {toBnNumber(favorites.length)}টি
+              </Text>
+              {topAlert ? (
+                <Pressable
+                  onPress={() => router.push("/notifications")}
+                  style={{ marginTop: 8, backgroundColor: COLORS.white, padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: "800", color: COLORS.primaryDark }} numberOfLines={1}>
+                    🔔 {topAlert.titleBn}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: COLORS.textSecondary, marginTop: 2 }} numberOfLines={2}>
+                    {topAlert.messageBn}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           {/* 9 Crop Categories with Photos */}
           <SectionHeader
             title="ফসলের ৯টি প্রধান বিভাগ"
@@ -410,7 +448,16 @@ export default function HomeScreen() {
                 crop={crop}
                 compact
                 isFavorite={favorites.includes(crop.slug)}
-                onToggleFavorite={authUser ? () => toggleFav(crop.slug) : undefined}
+                onToggleFavorite={
+                  authUser
+                    ? async () => {
+                        try {
+                          const res = await toggleFav(crop.slug).unwrap();
+                          if (res?.user) dispatch(updateAuthUser(res.user));
+                        } catch {}
+                      }
+                    : undefined
+                }
                 onPress={() => router.push(`/crop/${crop.slug}`)}
               />
             ))}

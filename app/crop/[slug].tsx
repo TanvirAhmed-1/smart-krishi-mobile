@@ -20,7 +20,8 @@ import { useCheckPlantingWindowQuery, useGenerateTasksQuery, useGetCropBySlugQue
 import { useStartCultivationMutation } from "../../src/redux/features/farms/farmsApi";
 import { useCalculateFertilizerQuery } from "../../src/redux/features/soil/soilApi";
 import { useToggleFavoriteMutation } from "../../src/redux/features/users/usersApi";
-import { useAppSelector } from "../../src/redux/hook";
+import { updateAuthUser } from "../../src/redux/features/auth/authSlice";
+import { useAppDispatch, useAppSelector } from "../../src/redux/hook";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../../src/theme/tokens";
 import { formatBdt, formatSalinityBn, formatWaterReqBn, toBnNumber, UNIT_LABELS_BN } from "../../src/utils/formatters";
 
@@ -28,6 +29,7 @@ const UNITS = ["bigha", "decimal", "acre", "hectare"];
 
 export default function CropDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
   const loc = useAppSelector((s) => s.location);
   const [tab, setTab] = useState<"guide" | "market" | "rotation" | "fert" | "varieties" | "diseases" | "yields">("guide");
@@ -83,7 +85,15 @@ export default function CropDetailScreen() {
           title: crop.nameBn || "ফসলের বিবরণ",
           headerRight: authUser
             ? () => (
-                <Pressable onPress={() => toggleFav(crop.slug)} style={{ paddingHorizontal: 8 }}>
+                <Pressable
+                  onPress={async () => {
+                    try {
+                      const res = await toggleFav(crop.slug).unwrap();
+                      if (res?.user) dispatch(updateAuthUser(res.user));
+                    } catch {}
+                  }}
+                  style={{ paddingHorizontal: 8 }}
+                >
                   <Ionicons
                     name={isFav ? "heart" : "heart-outline"}
                     size={22}

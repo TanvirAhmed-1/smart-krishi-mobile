@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ProvenanceBadge } from "../src/components/ProvenanceBadge";
+import { VoiceReadButton } from "../src/components/VoiceReadButton";
 import {
   useGetNotificationsQuery,
   useMarkNotificationReadMutation,
@@ -33,7 +34,10 @@ export default function NotificationsScreen() {
       ) : (
         items.map((n: any) => {
           const isWarn = n.severity === "critical" || n.severity === "warning";
-          const transient = String(n._id).startsWith("wx-") || String(n._id).startsWith("task-");
+          const transient =
+            String(n._id).startsWith("wx-") ||
+            String(n._id).startsWith("task-") ||
+            String(n._id).startsWith("fav-");
           return (
             <View
               key={n._id}
@@ -54,11 +58,14 @@ export default function NotificationsScreen() {
                   <Text style={styles.msg}>{n.messageBn}</Text>
                 </View>
               </View>
-              {!n.read && !transient ? (
-                <Pressable onPress={() => markRead(n._id)} style={styles.readBtn}>
-                  <Text style={styles.readText}>পঠিত হিসেবে চিহ্নিত করুন</Text>
-                </Pressable>
-              ) : null}
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
+                <VoiceReadButton text={`${n.titleBn}। ${n.messageBn}`} compact />
+                {!n.read && !transient ? (
+                  <Pressable onPress={() => markRead(n._id)} style={styles.readBtn}>
+                    <Text style={styles.readText}>পঠিত হিসেবে চিহ্নিত করুন</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           );
         })
