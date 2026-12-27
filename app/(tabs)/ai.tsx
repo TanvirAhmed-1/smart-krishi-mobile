@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ProvenanceBadge } from "../../src/components/ProvenanceBadge";
+import { VoiceReadButton } from "../../src/components/VoiceReadButton";
 import {
   useAnalyzeDiseaseImageMutation,
   useAskAiMutation,
@@ -188,9 +189,12 @@ export default function AiAndDiseaseScreen() {
                   <Text style={styles.userQ}>আপনি: {c.question}</Text>
                 </View>
                 <View style={styles.aiBubble}>
-                  <Text style={styles.aiMode}>
-                    🤖 {c.mode === "GEMINI_GROUNDED" ? "Gemini Grounded AI" : "Verified Agri Knowledge"}
-                  </Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <Text style={styles.aiMode}>
+                      🤖 {c.mode === "GEMINI_GROUNDED" ? "Gemini Grounded AI" : "Verified Agri Knowledge"}
+                    </Text>
+                    <VoiceReadButton text={c.answerBn || ""} compact />
+                  </View>
                   <Text style={styles.aiA}>{c.answerBn}</Text>
                 </View>
               </View>
@@ -252,7 +256,15 @@ export default function AiAndDiseaseScreen() {
 
             {scanRes?.data ? (
               <View style={[styles.card, SHADOWS.card]}>
-                <Text style={styles.cardTitle}>বিশ্লেষণ ফলাফল — {scanRes.data.cropNameBn}</Text>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <Text style={[styles.cardTitle, { flex: 1 }]}>বিশ্লেষণ ফলাফল — {scanRes.data.cropNameBn}</Text>
+                  <VoiceReadButton
+                    text={`${scanRes.data.cropNameBn} রোগ বিশ্লেষণ: ${scanRes.data.analysisBn}। ${(scanRes.data.verifiedDiseases || [])
+                      .map((d: any) => `${d.nameBn}। লক্ষণ: ${d.symptomsBn}। সমাধান: ${d.ipmBn}`)
+                      .join(" ")}`}
+                    compact
+                  />
+                </View>
                 <Text style={styles.aiA}>{scanRes.data.analysisBn}</Text>
                 {scanRes.data.verifiedDiseases?.length ? (
                   <View style={{ marginTop: 10, gap: 8 }}>

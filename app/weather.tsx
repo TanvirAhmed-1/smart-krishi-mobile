@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ProvenanceBadge } from "../src/components/ProvenanceBadge";
+import { VoiceReadButton } from "../src/components/VoiceReadButton";
 import { useGetCropsQuery } from "../src/redux/features/crops/cropsApi";
 import { useGetIrrigationRecommendationQuery } from "../src/redux/features/notifications/notificationsApi";
 import { useGetWeatherQuery } from "../src/redux/features/weather/weatherApi";
@@ -71,7 +72,14 @@ export default function WeatherScreen() {
               </View>
             </View>
             {w.farmerTodayGuide?.summaryTipBn ? (
-              <Text style={styles.heroTip}>{w.farmerTodayGuide.summaryTipBn}</Text>
+              <View style={{ gap: 8 }}>
+                <Text style={styles.heroTip}>{w.farmerTodayGuide.summaryTipBn}</Text>
+                <VoiceReadButton
+                  text={`${loc.upazilaBn}। আজকের তাপমাত্রা ${Math.round(w.current?.temperatureC ?? 0)} ডিগ্রি, ${w.farmerTodayGuide?.conditionBn || ""}। ${w.farmerTodayGuide.summaryTipBn}। স্প্রে: ${w.farmerTodayGuide.canSpray?.labelBn}। সেচ: ${w.farmerTodayGuide.canIrrigate?.labelBn}। ফসল কাটা: ${w.farmerTodayGuide.canHarvest?.labelBn}।`}
+                  label="আজকের পরামর্শ শুনুন 🔊"
+                  compact
+                />
+              </View>
             ) : null}
           </View>
 
@@ -134,7 +142,15 @@ export default function WeatherScreen() {
 
           {/* Irrigation & Water Advisor */}
           <View style={[styles.card, SHADOWS.card]}>
-            <Text style={styles.cardTitle}>💧 স্মার্ট সেচ ও পানি ব্যবস্থাপনা পরামর্শ</Text>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <Text style={[styles.cardTitle, { flex: 1 }]}>💧 স্মার্ট সেচ ও পানি ব্যবস্থাপনা পরামর্শ</Text>
+              {irr ? (
+                <VoiceReadButton
+                  text={`${irr.cropNameBn} সেচ পরামর্শ: ${irr.urgencyBn}। ${irr.recommendationBn} পদ্ধতি: ${irr.methodBn}। ${irr.drainagePrecautionBn}`}
+                  compact
+                />
+              ) : null}
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
               {crops.map((c: any) => (
                 <Pressable
@@ -181,7 +197,15 @@ export default function WeatherScreen() {
           {/* Advisories */}
           {(w.advisories || []).length > 0 ? (
             <View style={[styles.card, SHADOWS.card]}>
-              <Text style={styles.cardTitle}>⚠ কৃষি আবহাওয়া সতর্কতা</Text>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <Text style={[styles.cardTitle, { flex: 1 }]}>⚠ কৃষি আবহাওয়া সতর্কতা</Text>
+                <VoiceReadButton
+                  text={w.advisories
+                    .map((a: any) => `${a.titleBn}। ${a.reasonBn} করণীয়: ${a.recommendedActionBn}`)
+                    .join(" ")}
+                  compact
+                />
+              </View>
               {w.advisories.map((adv: any, i: number) => (
                 <View key={i} style={styles.advBox}>
                   <Text style={styles.advTitle}>{adv.titleBn}</Text>

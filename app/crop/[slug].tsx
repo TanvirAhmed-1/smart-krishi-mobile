@@ -15,6 +15,7 @@ import { CropMarketProfitMobile } from "../../src/components/CropMarketProfitMob
 import { CropRotationMobile } from "../../src/components/CropRotationMobile";
 import { LocationModal } from "../../src/components/LocationModal";
 import { ProvenanceBadge } from "../../src/components/ProvenanceBadge";
+import { VoiceReadButton } from "../../src/components/VoiceReadButton";
 import { useCheckPlantingWindowQuery, useGenerateTasksQuery, useGetCropBySlugQuery } from "../../src/redux/features/crops/cropsApi";
 import { useStartCultivationMutation } from "../../src/redux/features/farms/farmsApi";
 import { useCalculateFertilizerQuery } from "../../src/redux/features/soil/soilApi";
@@ -196,6 +197,12 @@ export default function CropDetailScreen() {
                 <Text style={{ fontSize: 12.5, color: COLORS.primaryDark, fontWeight: "700", marginTop: 4 }}>
                   💡 {planting.recommendationBn}
                 </Text>
+                <View style={{ marginTop: 8 }}>
+                  <VoiceReadButton
+                    text={`${planting.calendarMessageBn} ${planting.verdictTitleBn}। ${planting.recommendationBn}`}
+                    compact
+                  />
+                </View>
               </View>
 
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -386,7 +393,13 @@ export default function CropDetailScreen() {
           {tab === "guide" && (
             <>
               <View style={[styles.card, SHADOWS.card]}>
-                <Text style={styles.cardTitle}>পরিচিতি ও অনুকূল পরিবেশ</Text>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <Text style={[styles.cardTitle, { flex: 1, marginBottom: 0 }]}>পরিচিতি ও অনুকূল পরিবেশ</Text>
+                  <VoiceReadButton
+                    text={`${crop.nameBn}। ${crop.descriptionBn || ""}। উপযুক্ত মাটি: ${crop.soilRequirementsBn || ""}। জমি তৈরি: ${crop.landPreparationBn || ""}। সেচ: ${crop.irrigationGuideBn || ""}। সংগ্রহ: ${crop.harvestingGuideBn || ""}`}
+                    compact
+                  />
+                </View>
                 {crop.descriptionBn ? <Text style={styles.para}>{crop.descriptionBn}</Text> : null}
                 <Text style={styles.para}>
                   • উপযুক্ত মাটির pH: {toBnNumber(crop.soilPh?.min)} – {toBnNumber(crop.soilPh?.max)}
@@ -457,7 +470,17 @@ export default function CropDetailScreen() {
 
           {tab === "fert" && (
             <View style={[styles.card, SHADOWS.card]}>
-              <Text style={styles.cardTitle}>BARC FRG-2024 সার ক্যালকুলেটর</Text>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <Text style={[styles.cardTitle, { flex: 1, marginBottom: 0 }]}>BARC FRG-2024 সার ক্যালকুলেটর</Text>
+                {fert?.fertilizers?.length ? (
+                  <VoiceReadButton
+                    text={`${crop.nameBn}-এর ${fertArea} ${UNIT_LABELS_BN[fertUnit]} জমির সারের হিসাব: ${fert.fertilizers
+                      .map((f: any) => `${f.nameBn} ${f.totalKg} কেজি (${f.timingBn})`)
+                      .join("। ")}`}
+                    compact
+                  />
+                ) : null}
+              </View>
               <Text style={styles.subMuted}>আপনার জমির পরিমাণ লিখে সঠিক সারের মাপ দেখুন</Text>
               <View style={styles.fertInputRow}>
                 <TextInput
@@ -526,6 +549,12 @@ export default function CropDetailScreen() {
                   <Text style={[styles.para, { color: COLORS.primaryDark }]}>
                     <Text style={{ fontWeight: "700" }}>সমন্বিত দমন (IPM):</Text> {d.ipmBn}
                   </Text>
+                  <View style={{ marginTop: 8 }}>
+                    <VoiceReadButton
+                      text={`${crop.nameBn}-এর ${d.nameBn}। লক্ষণ: ${d.symptomsBn}। সমন্বিত দমন বা সমাধান: ${d.ipmBn}`}
+                      compact
+                    />
+                  </View>
                 </View>
               ))}
             </View>

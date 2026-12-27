@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useGetCropsQuery } from "../src/redux/features/crops/cropsApi";
+import { VoiceReadButton } from "../src/components/VoiceReadButton";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../src/theme/tokens";
 
 export default function DiseasesScreen() {
@@ -69,6 +70,12 @@ export default function DiseasesScreen() {
                     <Text style={styles.disTitle}>🦠 {d.nameBn}</Text>
                     <Text style={styles.disDesc}>লক্ষণ: {d.symptomsBn}</Text>
                     <Text style={styles.disIpm}>সমাধান: {d.ipmBn}</Text>
+                    <View style={{ marginTop: 6 }}>
+                      <VoiceReadButton
+                        text={`${crop.nameBn}-এর ${d.nameBn}। লক্ষণ: ${d.symptomsBn}। সমাধান: ${d.ipmBn}`}
+                        compact
+                      />
+                    </View>
                   </View>
                 ))}
               </View>
